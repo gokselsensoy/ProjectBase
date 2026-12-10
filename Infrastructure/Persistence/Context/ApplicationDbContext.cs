@@ -88,6 +88,17 @@ namespace Infrastructure.Persistence.Context
 
             base.OnModelCreating(modelBuilder);
 
+            // *** ID'LER UYGULAMADA ÜRETİLİR ***
+            // Entity'ler Id'lerini domain'de (Guid.NewGuid()) kendileri alır. EF'e bunu söylemezsek,
+            // takip edilen bir aggregate'in koleksiyonuna eklenen YENİ çocuk kaydı (ör. mevcut bir
+            // Order'a AddOrderItem ile eklenen OrderItem) dolu Id'si yüzünden "mevcut kayıt" sanılır ve
+            // INSERT yerine UPDATE üretilir (DbUpdateConcurrencyException: expected 1 row, affected 0).
+            foreach (var entityType in modelBuilder.Model.GetEntityTypes()
+                         .Where(t => typeof(Entity).IsAssignableFrom(t.ClrType) && !t.IsOwned()))
+            {
+                modelBuilder.Entity(entityType.ClrType).Property(nameof(Entity.Id)).ValueGeneratedNever();
+            }
+
             // *** GLOBAL QUERY FILTER (SOFT DELETE) ***
             foreach (var entityType in modelBuilder.Model.GetEntityTypes())
             {

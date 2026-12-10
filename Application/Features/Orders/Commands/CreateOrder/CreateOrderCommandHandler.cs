@@ -1,5 +1,4 @@
 ﻿using Application.Abstractions.Services;
-using AutoMapper;
 using Domain.Entities;
 using Domain.Repositories;
 using Domain.SeedWork;
@@ -13,18 +12,15 @@ namespace Application.Features.Orders.Commands.CreateOrder
     {
         private readonly IOrderRepository _orderRepository;
         private readonly IUnitOfWork _unitOfWork;
-        private readonly IMapper _mapper;
         private readonly IBackgroundJobClient _backgroundJobClient;
 
         public CreateOrderCommandHandler(
             IOrderRepository orderRepository,
             IUnitOfWork unitOfWork,
-            IMapper mapper,
             IBackgroundJobClient backgroundJobClient)
         {
             _orderRepository = orderRepository;
             _unitOfWork = unitOfWork;
-            _mapper = mapper;
             _backgroundJobClient = backgroundJobClient;
         }
         public async Task<Guid> Handle(CreateOrderCommand request, CancellationToken cancellationToken)

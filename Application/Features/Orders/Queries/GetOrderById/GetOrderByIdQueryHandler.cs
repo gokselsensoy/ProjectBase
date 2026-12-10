@@ -1,7 +1,6 @@
 ﻿using Application.Abstractions.QueryRepositories;
 using Application.Exceptions;
 using Application.Features.Orders.DTOs;
-using AutoMapper;
 using Domain.Entities;
 using Domain.Repositories;
 using MediatR;

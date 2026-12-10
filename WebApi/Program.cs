@@ -97,7 +97,10 @@ try
     // Handler/domain kodu asla dile özel string üretmemeli; sadece Application.Common.ErrorCodes
     // döndürmeli. Gerçek çeviri burada, tek bir yerde, WebApi/Resources/SharedResource.*.resx
     // üzerinden yapılır. Bkz. GlobalExceptionHandlingMiddleware.
-    builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
+    // ResourcesPath VERİLMEMELİ: SharedResource zaten WebApi.Resources ad alanında. "Resources" verilirse
+    // localizer "WebApi.Resources.Resources.SharedResource" arar, hiçbir çeviri bulunamaz ve her hata
+    // mesajı ham "UNEXPECTED_ERROR" koduna düşer.
+    builder.Services.AddLocalization();
 
     var supportedCultures = new[] { new CultureInfo("tr"), new CultureInfo("en") };
     builder.Services.Configure<RequestLocalizationOptions>(options =>
@@ -149,7 +152,7 @@ try
 
     builder.Services.AddSwaggerGen(options =>
     {
-        options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo { Title = "ProjectBase API", Version = "v1" }); // İsteğe bağlı API başlığı
+        options.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo { Title = "ProjectBase API", Version = "v1" }); // İsteğe bağlı API başlığı
 
         var xmlFilename = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
         var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFilename);
@@ -186,8 +189,10 @@ try
     // bu id eklensin (auth/hata dahil, o yüzden ikisinden de önce).
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseCors("AllowSpecificOrigins");
-    app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
+    // Dil, hata yakalayıcıdan ÖNCE belirlenmeli: aksi halde istisna dışarı çıkarken kültür sıfırlanır
+    // ve hata mesajları Accept-Language'e bakılmaksızın varsayılan dilde (tr) döner.
     app.UseRequestLocalization();
+    app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
     app.UseAuthentication();
     app.UseAuthorization();
     app.UseSerilogRequestLogging();
@@ -200,7 +205,8 @@ try
 
     app.Run();
 }
-catch (Exception ex)
+// HostAbortedException: 'dotnet ef' gibi araçlar host'u bilerek durdurur; gerçek bir hata değildir.
+catch (Exception ex) when (ex is not HostAbortedException)
 {
     Log.Fatal(ex, "Host terminated unexpectedly");
 }
