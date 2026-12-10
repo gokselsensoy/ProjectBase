@@ -2,8 +2,7 @@
 using Application.Features.Orders.DTOs;
 using Application.Features.Orders.Queries.GetOrdersByCustomer;
 using Application.Shared.Pagination;
-using AutoMapper;
-using AutoMapper.QueryableExtensions;
+using Application.Features.Orders.Mappings;
 using Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,12 +11,10 @@ namespace Infrastructure.Persistence.QueryRepositories
     public class OrderQueryRepository : IOrderQueryRepository
     {
         private readonly ApplicationDbContext _context;
-        private readonly IMapper _mapper;
 
-        public OrderQueryRepository(ApplicationDbContext context, IMapper mapper)
+        public OrderQueryRepository(ApplicationDbContext context)
         {
             _context = context;
-            _mapper = mapper;
         }
 
         public async Task<OrderDto?> GetOrderByIdAsync(Guid orderId, CancellationToken cancellationToken = default)
@@ -25,7 +22,7 @@ namespace Infrastructure.Persistence.QueryRepositories
             // Veritabanına optimize sorgu atar (sadece DTO'daki alanları seçer)
             return await _context.Orders
                 .Where(o => o.Id == orderId)
-                .ProjectTo<OrderDto>(_mapper.ConfigurationProvider, cancellationToken)
+                .Select(OrderMappings.Projection)
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
@@ -47,10 +44,10 @@ namespace Infrastructure.Persistence.QueryRepositories
                 query = query.Where(o => o.CreatedDate <= request.EndDate.Value);
             }
 
-            // Sorguyu DTO'ya yansıt (ProjectTo)
+            // Sorguyu DTO'ya yansıt (elle yazılmış projeksiyon)
             var dtoQuery = query
                 .OrderByDescending(o => o.CreatedDate)
-                .ProjectTo<OrderDto>(_mapper.ConfigurationProvider, cancellationToken);
+                .Select(OrderMappings.Projection);
 
             // Sayfalama işlemini (Count, Skip, Take) veritabanında yap
             var count = await dtoQuery.CountAsync(cancellationToken);
